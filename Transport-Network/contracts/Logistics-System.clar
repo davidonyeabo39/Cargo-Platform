@@ -42,6 +42,7 @@
 (define-constant maximum-package-weight u100000) ;; 100kg
 (define-constant maximum-dimension-size u10000) ;; 100m
 (define-constant maximum-transaction-amount u1000000000) ;; 1 billion STX
+(define-constant maximum-daily-metric-value u1000000000) ;; Maximum value for daily metrics
 
 ;; CONTRACT STATE VARIABLES
 
@@ -206,6 +207,10 @@
 
 (define-private (validate-transaction-amount (amount uint))
   (and (> amount u0) (<= amount maximum-transaction-amount))
+)
+
+(define-private (validate-daily-metric-value (value uint))
+  (<= value maximum-daily-metric-value)
 )
 
 (define-private (validate-shipment-id (shipment-id uint))
@@ -931,8 +936,13 @@
   (average-delivery-time uint)
 )
   (begin
+    ;; Input validation
     (asserts! (verify-platform-administrator) ERR-UNAUTHORIZED-ACCESS)
     (asserts! (> date-stamp u0) ERR-INVALID-INPUT-PARAMETERS)
+    (asserts! (validate-daily-metric-value daily-shipments) ERR-AMOUNT-EXCEEDS-MAXIMUM)
+    (asserts! (validate-daily-metric-value daily-deliveries) ERR-AMOUNT-EXCEEDS-MAXIMUM)
+    (asserts! (validate-daily-metric-value daily-revenue) ERR-AMOUNT-EXCEEDS-MAXIMUM)
+    (asserts! (validate-daily-metric-value average-delivery-time) ERR-AMOUNT-EXCEEDS-MAXIMUM)
     
     (let (
       (success-rate (if (> daily-shipments u0) (/ (* daily-deliveries u100) daily-shipments) u0))
@@ -1055,7 +1065,7 @@
   )
 )
 
-;; SIMPLIFIED QUERY FUNCTIONS
+;; SIMPLIFIED QUERY FUNCTIONS (avoiding circular dependencies)
 
 (define-read-only (get-available-vehicles-in-area 
   (area-center { x-coordinate: int, y-coordinate: int })
